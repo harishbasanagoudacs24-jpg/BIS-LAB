@@ -1,0 +1,73 @@
+
+import numpy as np
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import accuracy_score
+
+print("Name: Harish Pyatigoudar")
+print("USN: 1BF24CS115")
+print("Application: GWO - Feature Selection")
+print("----------------------------------")
+
+# Load dataset
+data = load_breast_cancer()
+X = data.data
+y = data.target
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Fitness function
+def fitness(solution):
+    selected = np.where(solution > 0.5)[0]
+
+    if len(selected) == 0:
+        return 0
+
+    model = KNeighborsClassifier(n_neighbors=5)
+    model.fit(X_train[:, selected], y_train)
+
+    pred = model.predict(X_test[:, selected])
+    accuracy = accuracy_score(y_test, pred)
+
+    return accuracy - 0.01 * len(selected) / X.shape[1]
+
+# Grey Wolf Optimization
+wolves = 10
+iterations = 20
+features = X.shape[1]
+
+population = np.random.rand(wolves, features)
+
+for i in range(iterations):
+    scores = [fitness(w) for w in population]
+
+    order = np.argsort(scores)[::-1]
+    alpha = population[order[0]]
+    beta = population[order[1]]
+    delta = population[order[2]]
+
+    a = 2 - 2 * i / iterations
+
+    for j in range(wolves):
+        for leader in [alpha, beta, delta]:
+            r1 = np.random.rand(features)
+            r2 = np.random.rand(features)
+
+            A = 2 * a * r1 - a
+            C = 2 * r2
+
+            D = abs(C * leader - population[j])
+            new_position = leader - A * D
+
+            population[j] = np.clip(new_position, 0, 1)
+
+best = population[np.argmax([fitness(w) for w in population])]
+selected = np.where(best > 0.5)[0]
+
+print("Selected Features:", selected)
+print("Number of Selected Features:", len(selected))
+print("Best Accuracy:", round(fitness(best), 4))
