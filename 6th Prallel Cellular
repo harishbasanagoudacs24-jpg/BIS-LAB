@@ -1,0 +1,52 @@
+
+import numpy as np
+
+print("Name: Harish Pyatigoudar")
+print("USN: 1BF24CS115")
+print("Application: Parallel Cellular Automata")
+print("----------------------------------")
+
+# Create city grid
+size = 10
+grid = np.zeros((size, size), dtype=int)
+
+# Initialize urban area
+grid[4:6, 4:6] = 1
+
+print("\nInitial Land Use:")
+print(grid)
+
+# Parallel Cellular Automata
+iterations = 5
+
+for step in range(iterations):
+
+    # Count urban neighbours
+    padded = np.pad(grid, 1)
+
+    neighbors = np.zeros((size, size), dtype=int)
+
+    for i in range(3):
+        for j in range(3):
+            if i != 1 or j != 1:
+                neighbors += padded[
+                    i:i+size, j:j+size
+                ]
+
+    # Update all cells simultaneously
+    new_grid = grid.copy()
+
+    new_grid[(grid == 0) & (neighbors >= 2)] = 1
+
+    grid = new_grid
+
+    print("\nAfter Iteration", step + 1)
+    print(grid)
+
+# Final result
+urban = np.sum(grid == 1)
+rural = np.sum(grid == 0)
+
+print("\nFinal Urban Cells:", urban)
+print("Final Rural Cells:", rural)
+print("Urban Growth:", round(urban / (size * size) * 100, 2), "%")
